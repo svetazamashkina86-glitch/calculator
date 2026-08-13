@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Расчёт заработной платы</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
+            color: #20242a;
+        }
+
+        .container {
+            width: min(920px, calc(100% - 30px));
+            margin: 30px auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .description {
+            margin: 0 auto 24px;
+            max-width: 700px;
+            color: #606770;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .card {
+            margin-bottom: 20px;
+            padding: 22px;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 21px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 13px;
+            border: 1px solid #cfd5dc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        input:focus {
+            outline: 2px solid #91bfff;
+            border-color: #367bf5;
+        }
+
+        .hint {
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            background: #f0f6ff;
+            color: #335b91;
+            line-height: 1.45;
+        }
+
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: #1769e0;
+            color: #ffffff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0f56bd;
+        }
+
+        button.secondary {
+            background: #e8edf3;
+            color: #20242a;
+        }
+
+        button.secondary:hover {
+            background: #dce3eb;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .result-table td {
+            padding: 11px 4px;
+            border-bottom: 1px solid #e7eaee;
+        }
+
+        .result-table td:last-child {
+            text-align: right;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .result-table tr.total td {
+            padding-top: 16px;
+            border-top: 2px solid #20242a;
+            border-bottom: 0;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .result-table tr.payout td {
+            color: #087443;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .small-note {
+            margin-top: 15px;
+            color: #68717c;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .formula {
+            overflow-x: auto;
+            padding: 13px;
+            background: #f7f8fa;
+            border-radius: 8px;
+            font-family: Consolas, monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 650px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 17px;
+            }
+
+            .result-table td {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>Расчёт заработной платы</h1>
+
+        <p class="description">
+            Введите количество дневных и ночных смен.
+            Калькулятор рассчитает примерную зарплату до и после удержаний.
+        </p>
+
+        <section class="card">
+            <h2>Отработанное время</h2>
+
+            <div class="grid">
+                <div class="field">
+                    <label for="dayShifts">Дневные смены</label>
+                    <input
+                        id="dayShifts"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Например, 5"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="nightShifts">Ночные смены</label>
+                    <input
+                        id="nightShifts"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Например, 3"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="sickShifts">Смены на больничном</label>
+                    <input
+                        id="sickShifts"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Например, 1"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="otherDeductions">
+                        Прочие удержания, ₽
+                    </label>
+                    <input
+                        id="otherDeductions"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Необязательно"
+                    >
+                </div>
+            </div>
+
+            <div class="hint">
+                Одна смена длится 12 часов. Обеденный перерыв 45 минут
+                исключается из оплачиваемого времени. Поэтому оплачиваемое
+                время одной смены составляет 11,25 часа.
+            </div>
+
+            <div class="buttons">
+                <button type="button" id="calculateButton">
+                    Рассчитать
+                </button>
+
+                <button type="button" id="exampleButton">
+                    Рассчитать по примеру
+                </button>
+
+                <button type="button" class="secondary" id="clearButton">
+                    Очистить
+                </button>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Результат расчёта</h2>
+
+            <table class="result-table">
+                <tbody>
+                    <tr>
+                        <td>Всего смен</td>
+                        <td id="totalShifts">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Оплачиваемое время</td>
+                        <td id="totalHours">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Оклад по часовому тарифу</td>
+                        <td id="basePay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Доплата за вредные условия</td>
+                        <td id="harmfulPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Доплата за ночное время</td>
+                        <td id="nightPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Доплата за классность</td>
+                        <td id="classPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Премия</td>
+                        <td id="bonusPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Районный коэффициент</td>
+                        <td id="districtPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Оплата больничного</td>
+                        <td id="sickPay">—</td>
+                    </tr>
+
+                    <tr class="total">
+                        <td>Начислено</td>
+                        <td id="grossPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>НДФЛ 13%</td>
+                        <td id="taxPay">—</td>
+                    </tr>
+
+                    <tr>
+                        <td>Прочие удержания</td>
+                        <td id="otherDeductionsResult">—</td>
+                    </tr>
+
+                    <tr class="total payout">
+                        <td>К выплате</td>
+                        <td id="netPay">—</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p class="small-note">
+                Расчёт является приблизительным. Фактическая сумма может
+                отличаться из-за правил округления, среднего заработка для
+                больничного, дополнительных удержаний и особенностей
+                расчётного листка.
+            </p>
+        </section>
+
+        <section class="card">
+            <h2>Формула расчёта</h2>
+
+            <div class="formula">
+                Оплачиваемые часы = количество смен × 11,25<br>
+                Оклад = оплачиваемые часы × 259,05 ₽<br>
+                Ночные = ночные часы × 259,05 ₽ × 44,87%<br>
+                Начислено = оклад + доплаты + премия + районный коэффициент + больничный<br>
+                К выплате = начислено − НДФЛ − прочие удержания
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /*
+         * Основные параметры расчёта.
+         * Они взяты из предоставленного расчётного листка.
+         */
+
+        const SHIFT_DURATION = 12;
+        const BREAK_HOURS = 0.75;
+        const PAID_HOURS_PER_SHIFT = SHIFT_DURATION - BREAK_HOURS;
+
+        const HOURLY_RATE = 259.05;
+
+        const HARMFUL_PERCENT = 12;
+        const NIGHT_PERCENT = 44.873;
+        const CLASS_PERCENT = 16.8;
+        const BONUS_PERCENT = 87.36;
+        const DISTRICT_PERCENT = 15;
+
+        const TAX_PERCENT = 13;
+
+        /*
+         * Ставка больничного выведена из примера:
+         *
+         * 3015,18 ₽ / 11,25 часа = примерно 268,02 ₽ в час
+         */
+        const SICK_HOURLY_RATE = 268.016;
+
+        function getNumber(id) {
+            const element = document.getElementById(id);
+            const value = String(element.value).replace(",", ".");
+
+            const number = parseFloat(value);
+
+            if (!Number.isFinite(number) || number < 0) {
+                return 0;
+            }
+
+            return number;
+        }
+
+        function money(value) {
+            return new Intl.NumberFormat("ru-RU", {
+                style: "currency",
+                currency: "RUB",
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value);
+        }
+
+        function number(value) {
+            return new Intl.NumberFormat("ru-RU", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value);
+        }
+
+        function setMoney(id, value) {
+            document.getElementById(id).textContent = money(value);
+        }
+
+        function calculateSalary() {
+            const dayShifts = getNumber("dayShifts");
+            const nightShifts = getNumber("nightShifts");
+            const sickShifts = getNumber("sickShifts");
+            const otherDeductions = getNumber("otherDeductions");
+
+            const regularShifts = dayShifts + nightShifts;
+
+            const regularHours =
+                regularShifts * PAID_HOURS_PER_SHIFT;
+
+            const nightHours =
+                nightShifts * PAID_HOURS_PER_SHIFT;
+
+            const sickHours =
+                sickShifts * PAID_HOURS_PER_SHIFT;
+
+            /*
+             * Оклад по часовому тарифу.
+             */
+            const basePay =
+                regularHours * HOURLY_RATE;
+
+            /*
+             * Доплата за вредные условия начисляется
+             * от основного оклада.
+             */
+            const harmfulPay =
+                basePay * HARMFUL_PERCENT / 100;
+
+            /*
+             * Ночная доплата начисляется только за ночные часы.
+             */
+            const nightPay =
+                nightHours * HOURLY_RATE * NIGHT_PERCENT / 100;
+
+            const classPay =
+                basePay * CLASS_PERCENT / 100;
+
+            const bonusPay =
+                basePay * BONUS_PERCENT / 100;
+
+            /*
+             * Районный коэффициент начисляется
+             * на сумму регулярных выплат.
+             */
+            const regularPay =
+                basePay +
+                harmfulPay +
+                nightPay +
+                classPay +
+                bonusPay;
+
+            const districtPay =
+                regularPay * DISTRICT_PERCENT / 100;
+
+            const sickPay =
+                sickHours * SICK_HOURLY_RATE;
+
+            const grossPay =
+                regularPay +
+                districtPay +
+                sickPay;
+
+            const taxPay =
+                grossPay * TAX_PERCENT / 100;
+
+            const netPay =
+                grossPay -
+                taxPay -
+                otherDeductions;
+
+            document.getElementById("totalShifts").textContent =
+                number(regularShifts);
+
+            document.getElementById("totalHours").textContent =
+                `${number(regularHours)} ч.`;
+
+            setMoney("basePay", basePay);
+            setMoney("harmfulPay", harmfulPay);
+            setMoney("nightPay", nightPay);
+            setMoney("classPay", classPay);
+            setMoney("bonusPay", bonusPay);
+            setMoney("districtPay", districtPay);
+            setMoney("sickPay", sickPay);
+            setMoney("grossPay", grossPay);
+            setMoney("taxPay", taxPay);
+            setMoney("otherDeductionsResult", otherDeductions);
+            setMoney("netPay", Math.max(0, netPay));
+        }
+
+        function fillExample() {
+            /*
+             * Ваш пример:
+             *
+             * 5 дневных смен + 3 ночных смен = 8 рабочих смен
+             * 8 × 11,25 = 90 оплачиваемых часов
+             * 1 смена на больничном = 11,25 часа
+             *
+             * Прочие удержания выведены из данных:
+             * 65475,67 − 8512 − 50584,82 = 6378,85 ₽
+             */
+
+            document.getElementById("dayShifts").value = "5";
+            document.getElementById("nightShifts").value = "3";
+            document.getElementById("sickShifts").value = "1";
+            document.getElementById("otherDeductions").value = "6378.85";
+
+            calculateSalary();
+        }
+
+        function clearForm() {
+            document.getElementById("dayShifts").value = "";
+            document.getElementById("nightShifts").value = "";
+            document.getElementById("sickShifts").value = "";
+            document.getElementById("otherDeductions").value = "";
+
+            const resultIds = [
+                "totalShifts",
+                "totalHours",
+                "basePay",
+                "harmfulPay",
+                "nightPay",
+                "classPay",
+                "bonusPay",
+                "districtPay",
+                "sickPay",
+                "grossPay",
+                "taxPay",
+                "otherDeductionsResult",
+                "netPay"
+            ];
+
+            resultIds.forEach(id => {
+                document.getElementById(id).textContent = "—";
+            });
+        }
+
+        document
+            .getElementById("calculateButton")
+            .addEventListener("click", calculateSalary);
+
+        document
+            .getElementById("exampleButton")
+            .addEventListener("click", fillExample);
+
+        document
+            .getElementById("clearButton")
+            .addEventListener("click", clearForm);
+
+        document
+            .querySelectorAll("input")
+            .forEach(input => {
+                input.addEventListener("input", calculateSalary);
+            });
+    </script>
+</body>
+</html>
